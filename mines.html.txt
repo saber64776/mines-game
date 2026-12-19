@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Mines 💣 Казино</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: radial-gradient(ellipse at top, #1a3a2e 0%, #0a1f18 100%);
+    min-height: 100vh;
+    color: #fff;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    font-size: 36px;
+    background: linear-gradient(90deg, #ffd700, #ffaa00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 20px;
+    text-shadow: 0 0 30px rgba(255,215,0,0.3);
+  }
+  .game {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .panel {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 280px;
+    backdrop-filter: blur(10px);
+  }
+  .balance {
+    font-size: 22px;
+    color: #ffd700;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: rgba(255,215,0,0.1);
+    border-radius: 8px;
+  }
+  .field { margin-bottom: 15px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #aaa;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px;
+    background: #0d1f19;
+    border: 1px solid #2a4a3e;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #ffd700;
+  }
+  .bet-buttons {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .bet-buttons button {
+    flex: 1;
+    padding: 5px;
+    background: #2a4a3e;
+    border: none;
+    color: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .bet-buttons button:hover { background: #3a6a5e; }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-top: 10px;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #00c853, #009624);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(0,200,83,0.4);
+  }
+  .btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,200,83,0.6); }
+  .btn-cashout {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #000;
+    box-shadow: 0 4px 15px rgba(255,215,0,0.4);
+  }
+  .btn-cashout:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,215,0,0.6); }
+  .btn-cashback {
+    background: linear-gradient(135deg, #e91e63, #c2185b);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(233,30,99,0.4);
+  }
+  .btn-cashback:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(233,30,99,0.6); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .multiplier {
+    text-align: center;
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffd700;
+    margin: 15px 0;
+    min-height: 40px;
+  }
+  .profit {
+    text-align: center;
+    font-size: 18px;
+    color: #00e676;
+    margin-bottom: 10px;
+    min-height: 25px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 15px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 12px;
+    border: 1px solid rgba(255,215,0,0.2);
+  }
+  .cell {
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(145deg, #2a5a4a, #1a3a2e);
+    border: 2px solid #3a7a5e;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell:hover:not(.opened) {
+    transform: scale(1.05);
+    border-color: #ffd700;
+    box-shadow: 0 0 15px rgba(255,215,0,0.4);
+  }
+  .cell.opened {
+    cursor: default;
+    animation: flip 0.4s;
+  }
+  .cell.gem {
+    background: linear-gradient(145deg, #00e676, #00c853);
+    border-color: #69f0ae;
+    box-shadow: 0 0 20px rgba(0,230,118,0.6);
+  }
+  .cell.mine {
+    background: linear-gradient(145deg, #ff1744, #c62828);
+    border-color: #ff5252;
+    box-shadow: 0 0 20px rgba(255,23,68,0.6);
+  }
+  .cell.mine.revealed {
+    background: linear-gradient(145deg, #4a1a1a, #2a0a0a);
+    border-color: #666;
+    opacity: 0.6;
+  }
+  @keyframes flip {
+    0% { transform: rotateY(0); }
+    50% { transform: rotateY(90deg); }
+    100% { transform: rotateY(0); }
+  }
+  .message {
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 20px;
+    min-height: 30px;
+  }
+  .message.win { color: #00e676; }
+  .message.lose { color: #ff5252; }
+  .stats-cashback {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .stat-panel {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 280px;
+    flex: 1;
+    backdrop-filter: blur(10px);
+  }
+  .stat-panel h3 {
+    color: #ffd700;
+    margin-bottom: 15px;
+    text-align: center;
+    font-size: 18px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 14px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: #aaa; }
+  .stat-value { color: #fff; font-weight: bold; }
+  .stat-value.positive { color: #00e676; }
+  .stat-value.negative { color: #ff5252; }
+  .cashback-amount {
+    font-size: 24px;
+    color: #e91e63;
+    font-weight: bold;
+    text-align: center;
+    margin: 15px 0;
+    padding: 10px;
+    background: rgba(233,30,99,0.1);
+    border-radius: 8px;
+  }
+  .history {
+    max-width: 900px;
+    width: 100%;
+  }
+  .history h3 {
+    color: #ffd700;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .history-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .history-item {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .history-item.win { background: rgba(0,230,118,0.2); color: #00e676; }
+  .history-item.lose { background: rgba(255,82,82,0.2); color: #ff5252; }
+</style>
+</head>
+<body>
+  <h1>💣 MINES 💎</h1>
+  <div class="game">
+    <div class="panel">
+      <div class="balance">💰 Баланс: <span id="balance">1000.00</span> ₽</div>
+      <div class="field">
+        <label>Ставка (₽)</label>
+        <input type="number" id="bet" value="10" min="1" step="1">
+        <div class="bet-buttons">
+          <button onclick="adjustBet(0.5)">½</button>
+          <button onclick="adjustBet(2)">×2</button>
+          <button onclick="setMaxBet()">MAX</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Количество мин</label>
+        <select id="minesCount">
+          <option value="1">1 мина</option>
+          <option value="3" selected>3 мины</option>
+          <option value="5">5 мин</option>
+          <option value="10">10 мин</option>
+          <option value="15">15 мин</option>
+          <option value="20">20 мин</option>
+          <option value="24">24 мины</option>
+        </select>
+      </div>
+      <button class="btn btn-start" id="startBtn" onclick="startGame()">Начать игру</button>
+    </div>
+
+    <div class="panel">
+      <div class="multiplier" id="multiplier">×1.00</div>
+      <div class="profit" id="profit"></div>
+      <div class="grid" id="grid"></div>
+      <button class="btn btn-cashout" id="cashoutBtn" onclick="cashout()" disabled>💰 Забрать</button>
+    </div>
+  </div>
+
+  <div class="stats-cashback">
+    <div class="stat-panel">
+      <h3>📊 Статистика</h3>
+      <div class="stat-row">
+        <span class="stat-label">Игр сыграно:</span>
+        <span class="stat-value" id="totalGames">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Побед:</span>
+        <span class="stat-value positive" id="wins">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Поражений:</span>
+        <span class="stat-value negative" id="losses">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Винрейт:</span>
+        <span class="stat-value" id="winrate">0%</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Общий оборот:</span>
+        <span class="stat-value" id="turnover">0 ₽</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Общий профит:</span>
+        <span class="stat-value" id="totalProfit">0 ₽</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Макс выигрыш:</span>
+        <span class="stat-value positive" id="maxWin">0 ₽</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Макс множитель:</span>
+        <span class="stat-value" id="maxMult">×1.00</span>
+      </div>
+    </div>
+
+    <div class="stat-panel">
+      <h3>🎁 Кешбек 12%</h3>
+      <div class="stat-row">
+        <span class="stat-label">Накоплено:</span>
+        <span class="stat-value" id="cashbackTotal">0 ₽</span>
+      </div>
+      <div class="cashback-amount" id="cashbackAmount">0 ₽</div>
+      <button class="btn btn-cashback" id="cashbackBtn" onclick="claimCashback()" disabled>💸 Забрать кешбек</button>
+      <div class="stat-row" style="margin-top: 15px;">
+        <span class="stat-label">Всего получено:</span>
+        <span class="stat-value positive" id="totalCashback">0 ₽</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="message" id="message"></div>
+  <div class="history">
+    <h3>📜 История игр</h3>
+    <div class="history-list" id="history"></div>
+  </div>
+
+<script>
+const TOTAL_CELLS = 25;
+const HOUSE_EDGE = 0.97;
+const CASHBACK_RATE = 0.12;
+
+let balance = 1000;
+let currentBet = 0;
+let minesCount = 0;
+let minePositions = new Set();
+let openedCount = 0;
+let currentMultiplier = 1;
+let gameActive = false;
+let history = [];
+
+// Статистика
+let stats = {
+  totalGames: 0,
+  wins: 0,
+  losses: 0,
+  turnover: 0,
+  totalProfit: 0,
+  maxWin: 0,
+  maxMult: 1
+};
+
+// Кешбек
+let cashback = {
+  pending: 0,
+  totalClaimed: 0
+};
+
+const balanceEl = document.getElementById('balance');
+const betEl = document.getElementById('bet');
+const minesCountEl = document.getElementById('minesCount');
+const gridEl = document.getElementById('grid');
+const multiplierEl = document.getElementById('multiplier');
+const profitEl = document.getElementById('profit');
+const startBtn = document.getElementById('startBtn');
+const cashoutBtn = document.getElementById('cashoutBtn');
+const messageEl = document.getElementById('message');
+const historyEl = document.getElementById('history');
+
+// Элементы статистики
+const totalGamesEl = document.getElementById('totalGames');
+const winsEl = document.getElementById('wins');
+const lossesEl = document.getElementById('losses');
+const winrateEl = document.getElementById('winrate');
+const turnoverEl = document.getElementById('turnover');
+const totalProfitEl = document.getElementById('totalProfit');
+const maxWinEl = document.getElementById('maxWin');
+const maxMultEl = document.getElementById('maxMult');
+
+// Элементы кешбека
+const cashbackTotalEl = document.getElementById('cashbackTotal');
+const cashbackAmountEl = document.getElementById('cashbackAmount');
+const cashbackBtnEl = document.getElementById('cashbackBtn');
+const totalCashbackEl = document.getElementById('totalCashback');
+
+function updateBalance() {
+  balanceEl.textContent = balance.toFixed(2);
+}
+
+function updateStats() {
+  totalGamesEl.textContent = stats.totalGames;
+  winsEl.textContent = stats.wins;
+  lossesEl.textContent = stats.losses;
+  const winrate = stats.totalGames > 0 ? (stats.wins / stats.totalGames * 100).toFixed(1) : 0;
+  winrateEl.textContent = winrate + '%';
+  turnoverEl.textContent = stats.turnover.toFixed(2) + ' ₽';
+  totalProfitEl.textContent = stats.totalProfit.toFixed(2) + ' ₽';
+  totalProfitEl.className = 'stat-value ' + (stats.totalProfit >= 0 ? 'positive' : 'negative');
+  maxWinEl.textContent = stats.maxWin.toFixed(2) + ' ₽';
+  maxMultEl.textContent = '×' + stats.maxMult.toFixed(2);
+}
+
+function updateCashback() {
+  cashbackTotalEl.textContent = cashback.pending.toFixed(2) + ' ₽';
+  cashbackAmountEl.textContent = cashback.pending.toFixed(2) + ' ₽';
+  totalCashbackEl.textContent = cashback.totalClaimed.toFixed(2) + ' ₽';
+  cashbackBtnEl.disabled = cashback.pending < 0.01;
+}
+
+function adjustBet(factor) {
+  const current = parseFloat(betEl.value) || 0;
+  betEl.value = Math.max(1, Math.floor(current * factor));
+}
+
+function setMaxBet() {
+  betEl.value = Math.floor(balance);
+}
+
+function calcMultiplier(opened, mines) {
+  let mult = 1;
+  for (let i = 0; i < opened; i++) {
+    mult *= (TOTAL_CELLS - i) / (TOTAL_CELLS - mines - i);
+  }
+  return mult * HOUSE_EDGE;
+}
+
+function buildGrid() {
+  gridEl.innerHTML = '';
+  for (let i = 0; i < TOTAL_CELLS; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.index = i;
+    cell.addEventListener('click', () => onCellClick(i));
+    gridEl.appendChild(cell);
+  }
+}
+
+function startGame() {
+  const bet = parseFloat(betEl.value);
+  if (isNaN(bet) || bet < 1) {
+    showMessage('Минимальная ставка: 1 ₽', 'lose');
+    return;
+  }
+  if (bet > balance) {
+    showMessage('Недостаточно средств!', 'lose');
+    return;
+  }
+
+  minesCount = parseInt(minesCountEl.value);
+  currentBet = bet;
+  balance -= bet;
+  updateBalance();
+
+  // Начисляем кешбек от ставки
+  const cb = bet * CASHBACK_RATE;
+  cashback.pending += cb;
+  updateCashback();
+
+  // Обновляем статистику
+  stats.totalGames++;
+  stats.turnover += bet;
+
+  minePositions = new Set();
+  while (minePositions.size < minesCount) {
+    minePositions.add(Math.floor(Math.random() * TOTAL_CELLS));
+  }
+
+  openedCount = 0;
+  currentMultiplier = 1;
+  gameActive = true;
+
+  buildGrid();
+  multiplierEl.textContent = '×1.00';
+  profitEl.textContent = '';
+  messageEl.textContent = '';
+  startBtn.disabled = true;
+  betEl.disabled = true;
+  minesCountEl.disabled = true;
+  cashoutBtn.disabled = true;
+}
+
+function onCellClick(index) {
+  if (!gameActive) return;
+  const cell = gridEl.children[index];
+  if (cell.classList.contains('opened')) return;
+
+  cell.classList.add('opened');
+
+  if (minePositions.has(index)) {
+    cell.classList.add('mine');
+    cell.textContent = '💣';
+    revealAllMines();
+    endGame(false);
+  } else {
+    cell.classList.add('gem');
+    cell.textContent = '💎';
+    openedCount++;
+    currentMultiplier = calcMultiplier(openedCount, minesCount);
+    multiplierEl.textContent = '×' + currentMultiplier.toFixed(2);
+    const profit = currentBet * currentMultiplier;
+    profitEl.textContent = 'Выигрыш: ' + profit.toFixed(2) + ' ₽';
+    cashoutBtn.disabled = false;
+
+    if (openedCount === TOTAL_CELLS - minesCount) {
+      cashout();
+    }
+  }
+}
+
+function revealAllMines() {
+  for (let i = 0; i < TOTAL_CELLS; i++) {
+    if (minePositions.has(i)) {
+      const cell = gridEl.children[i];
+      if (!cell.classList.contains('opened')) {
+        cell.classList.add('opened', 'mine', 'revealed');
+        cell.textContent = '💣';
+      }
+    }
+  }
+}
+
+function cashout() {
+  if (!gameActive || openedCount === 0) return;
+  const winAmount = currentBet * currentMultiplier;
+  const profit = winAmount - currentBet;
+  balance += winAmount;
+  updateBalance();
+
+  // Обновляем статистику
+  stats.wins++;
+  stats.totalProfit += profit;
+  if (profit > stats.maxWin) stats.maxWin = profit;
+  if (currentMultiplier > stats.maxMult) stats.maxMult = currentMultiplier;
+  updateStats();
+
+  addHistory(true, profit);
+  showMessage(`🎉 Вы забрали ${winAmount.toFixed(2)} ₽!`, 'win');
+  revealAllMines();
+  endGame(true);
+}
+
+function endGame(won) {
+  gameActive = false;
+  startBtn.disabled = false;
+  betEl.disabled = false;
+  minesCountEl.disabled = false;
+  cashoutBtn.disabled = true;
+
+  if (!won) {
+    stats.losses++;
+    stats.totalProfit -= currentBet;
+    updateStats();
+    addHistory(false, -currentBet);
+    showMessage(`💥 Бум! Вы проиграли ${currentBet.toFixed(2)} ₽`, 'lose');
+  }
+}
+
+function claimCashback() {
+  if (cashback.pending < 0.01) return;
+  const amount = cashback.pending;
+  balance += amount;
+  cashback.totalClaimed += amount;
+  cashback.pending = 0;
+  updateBalance();
+  updateCashback();
+  showMessage(`💸 Кешбек ${amount.toFixed(2)} ₽ зачислен на баланс!`, 'win');
+}
+
+function addHistory(won, amount) {
+  history.unshift({ won, amount });
+  if (history.length > 10) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  historyEl.innerHTML = '';
+  history.forEach(h => {
+    const item = document.createElement('div');
+    item.className = 'history-item ' + (h.won ? 'win' : 'lose');
+    item.textContent = (h.won ? '+' : '') + h.amount.toFixed(2) + ' ₽';
+    historyEl.appendChild(item);
+  });
+}
+
+function showMessage(text, type) {
+  messageEl.textContent = text;
+  messageEl.className = 'message ' + (type || '');
+}
+
+buildGrid();
+updateBalance();
+updateStats();
+updateCashback();
+</script>
+</body>
+</html>
